@@ -104,7 +104,8 @@ export class MonitoringScheduler {
         globalSettings.notify_email,
         tracker,
         unnotified,
-        assistResult?.message
+        assistResult?.message,
+        globalSettings
       );
       emailSent = sendRes.sent;
       emailError = sendRes.error;

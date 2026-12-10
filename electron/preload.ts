@@ -35,6 +35,7 @@ export interface ElectronAPI {
   settings: {
     get: () => Promise<GlobalSettings>;
     update: (partial: Partial<GlobalSettings>) => Promise<GlobalSettings>;
+    sendTestEmail: (partial?: Partial<GlobalSettings>) => Promise<{ sent: boolean; error?: string }>;
   };
   browser: {
     openLogin: (targetUrl: string) => Promise<{ opened: boolean }>;
@@ -66,6 +67,7 @@ const api: ElectronAPI = {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     update: (partial) => ipcRenderer.invoke('settings:update', partial),
+    sendTestEmail: (partial) => ipcRenderer.invoke('settings:sendTestEmail', partial),
   },
   browser: {
     openLogin: (targetUrl) => ipcRenderer.invoke('browser:openLogin', targetUrl),

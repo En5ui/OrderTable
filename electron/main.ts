@@ -185,6 +185,10 @@ function registerIpcHandlers(
     sched.restartWithNewInterval(updated.check_interval_minutes);
     return updated;
   });
+  ipcMain.handle('settings:sendTestEmail', (_event, partial?: Partial<GlobalSettings>) => {
+    const merged = partial ? repo.updateGlobalSettings(partial) : repo.getGlobalSettings();
+    return new EmailNotifier().sendTestEmail(merged);
+  });
 
   ipcMain.handle('browser:openLogin', async (_event, targetUrl: string) => {
     await openLoginWindow(targetUrl, resolveProfilePath());

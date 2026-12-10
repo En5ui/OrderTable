@@ -132,6 +132,18 @@ export const trackerApi = {
     });
   },
 
+  async sendTestEmail(
+    partial?: Partial<GlobalSettings>
+  ): Promise<{ sent: boolean; error?: string }> {
+    if (window.electronAPI) {
+      return window.electronAPI.settings.sendTestEmail(partial);
+    }
+    return httpJson<{ sent: boolean; error?: string }>('/api/settings/test-email', {
+      method: 'POST',
+      body: JSON.stringify(partial ?? {}),
+    });
+  },
+
   async checkNow(id: number) {
     if (window.electronAPI) {
       return window.electronAPI.trackers.checkNow(id);

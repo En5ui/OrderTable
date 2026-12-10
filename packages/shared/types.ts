@@ -98,6 +98,10 @@ export interface FoundSlot {
 export interface GlobalSettings {
   notify_email: string;
   check_interval_minutes: number;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_user: string;
+  smtp_pass: string;
   booking_contact_name: string;
   booking_contact_gender: ContactGender;
   booking_contact_phone: string;
@@ -107,6 +111,10 @@ export interface GlobalSettings {
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   notify_email: '',
   check_interval_minutes: 60,
+  smtp_host: 'smtp.gmail.com',
+  smtp_port: 587,
+  smtp_user: '',
+  smtp_pass: '',
   booking_contact_name: '',
   booking_contact_gender: 'male',
   booking_contact_phone: '',

@@ -88,6 +88,13 @@ async function main() {
         return sendJson(res, 200, { opened: true });
       }
 
+      if (pathname === '/api/settings/test-email' && req.method === 'POST') {
+        const body = await readJsonBody<Partial<GlobalSettings>>(req);
+        const merged = Object.keys(body).length > 0 ? repo.updateGlobalSettings(body) : repo.getGlobalSettings();
+        const result = await new EmailNotifier().sendTestEmail(merged);
+        return sendJson(res, 200, result);
+      }
+
       if (pathname === '/api/settings') {
         if (req.method === 'GET') {
           return sendJson(res, 200, repo.getGlobalSettings());

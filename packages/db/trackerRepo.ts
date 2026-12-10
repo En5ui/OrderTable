@@ -345,6 +345,7 @@ export class TrackerRepository {
     const map = new Map(rows.map((r) => [r.key, r.value]));
 
     const intervalRaw = Number(map.get('check_interval_minutes'));
+    const smtpPortRaw = Number(map.get('smtp_port'));
     const genderRaw = map.get('booking_contact_gender') as ContactGender | undefined;
 
     return {
@@ -353,6 +354,13 @@ export class TrackerRepository {
         Number.isFinite(intervalRaw) && intervalRaw >= 5
           ? intervalRaw
           : DEFAULT_GLOBAL_SETTINGS.check_interval_minutes,
+      smtp_host: map.get('smtp_host') ?? DEFAULT_GLOBAL_SETTINGS.smtp_host,
+      smtp_port:
+        Number.isFinite(smtpPortRaw) && smtpPortRaw > 0
+          ? smtpPortRaw
+          : DEFAULT_GLOBAL_SETTINGS.smtp_port,
+      smtp_user: map.get('smtp_user') ?? DEFAULT_GLOBAL_SETTINGS.smtp_user,
+      smtp_pass: map.get('smtp_pass') ?? DEFAULT_GLOBAL_SETTINGS.smtp_pass,
       booking_contact_name:
         map.get('booking_contact_name') ?? DEFAULT_GLOBAL_SETTINGS.booking_contact_name,
       booking_contact_gender:
@@ -377,9 +385,21 @@ export class TrackerRepository {
       throw new Error('檢查間隔最少為 5 分鐘');
     }
 
+    const smtpPort = Number(next.smtp_port);
+    if (!Number.isFinite(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+      throw new Error('SMTP 連接埠須介於 1–65535');
+    }
+
+    // 自動去除 Gmail 應用程式密碼中間可能貼入的空格
+    const cleanedPass = next.smtp_pass.replace(/\s+/g, '').trim();
+
     const entries: Array<[string, string]> = [
       ['notify_email', next.notify_email.trim()],
       ['check_interval_minutes', String(Math.floor(next.check_interval_minutes))],
+      ['smtp_host', next.smtp_host.trim() || DEFAULT_GLOBAL_SETTINGS.smtp_host],
+      ['smtp_port', String(Math.floor(smtpPort))],
+      ['smtp_user', next.smtp_user.trim()],
+      ['smtp_pass', cleanedPass],
       ['booking_contact_name', next.booking_contact_name.trim()],
       ['booking_contact_gender', next.booking_contact_gender],
       ['booking_contact_phone', next.booking_contact_phone.trim()],

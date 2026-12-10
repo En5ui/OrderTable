@@ -209,6 +209,14 @@ export function App() {
     }
   }
 
+  async function handleSendTestEmail(partial: Partial<GlobalSettings>) {
+    setError(null);
+    const res = await trackerApi.sendTestEmail(partial);
+    const updated = await trackerApi.getGlobalSettings().catch(() => null);
+    if (updated) setGlobalSettings(updated);
+    return res;
+  }
+
   async function handleOpenLoginWindow(targetUrl: string) {
     setError(null);
     try {
@@ -247,6 +255,7 @@ export function App() {
       <GlobalSettingsPanel
         settings={globalSettings}
         onSave={handleSaveGlobalSettings}
+        onSendTestEmail={handleSendTestEmail}
         onOpenLoginWindow={handleOpenLoginWindow}
       />
 
