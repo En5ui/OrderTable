@@ -1,6 +1,6 @@
 {
   "name": "order-table",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "餐廳訂位追蹤桌面程式（支援 inline / EZTABLE 空位監控、通知與半自動輔助下訂）",
   "main": "dist-electron/electron/main.js",
   "scripts": {

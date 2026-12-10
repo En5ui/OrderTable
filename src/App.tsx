@@ -164,6 +164,25 @@ export function App() {
     }
   }
 
+  async function handleAddBranch(id: number, branchName: string) {
+    setError(null);
+    try {
+      const updated = await trackerApi.addBranch(id, branchName);
+      replaceTracker(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '手動新增分店失敗');
+    }
+  }
+
+  async function handleOpenExternal(targetUrl: string) {
+    setError(null);
+    try {
+      await trackerApi.openExternalBrowser(targetUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '無法開啟一般瀏覽器');
+    }
+  }
+
   async function handleToggleDate(id: number, dateStr: string) {
     setError(null);
     try {
@@ -307,14 +326,15 @@ export function App() {
             </div>
 
             <div className="field">
-              <label htmlFor="booking-mode-select">發現空位時動作</label>
+              <label htmlFor="booking-mode-select">監控／發現空位模式</label>
               <select
                 id="booking-mode-select"
                 value={bookingMode}
                 onChange={(e) => setBookingMode(e.target.value as BookingMode)}
               >
-                <option value="auto_if_no_deposit">半自動＋免訂金自動送出（預設）</option>
+                <option value="auto_if_no_deposit">半自動＋免訂金自動送出（EZTABLE 推薦）</option>
                 <option value="assisted">純半自動開窗預填（停在確認前）</option>
+                <option value="manual_reminder">一般 Chrome 定時提醒（inline 推薦，不被擋）</option>
                 <option value="notify_only">僅發通知</option>
               </select>
             </div>
@@ -340,6 +360,8 @@ export function App() {
               onDetectBranches={handleDetectBranches}
               onCheckNow={handleCheckNow}
               onSetBranchSelected={handleSetBranchSelected}
+              onAddBranch={handleAddBranch}
+              onOpenExternal={handleOpenExternal}
               onToggleDate={handleToggleDate}
               onClearAllDates={handleClearAllDates}
               onUpdateSettings={handleUpdateSettings}

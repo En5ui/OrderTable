@@ -27,6 +27,8 @@ interface TrackerCardProps {
   onDetectBranches: (id: number) => Promise<SyncBranchesResult>;
   onCheckNow: (id: number) => Promise<CheckTrackerSummary>;
   onSetBranchSelected: (id: number, branchName: string, isSelected: boolean) => Promise<void>;
+  onAddBranch: (id: number, branchName: string) => Promise<void>;
+  onOpenExternal: (url: string) => Promise<void>;
   onToggleDate: (id: number, dateStr: string) => Promise<void>;
   onClearAllDates: (id: number) => Promise<void>;
   onUpdateSettings: (
@@ -48,8 +50,9 @@ const MEAL_OPTIONS: Array<{ value: MealPeriod; label: string }> = [
 ];
 
 const BOOKING_MODE_LABELS: Record<BookingMode, string> = {
-  auto_if_no_deposit: '半自動＋免訂金自動送出（第一時間搶訂）',
+  auto_if_no_deposit: '半自動＋免訂金自動送出（EZTABLE 推薦）',
   assisted: '純半自動開窗預填（停在確認前）',
+  manual_reminder: '一般 Chrome 定時提醒（inline 推薦，不被擋）',
   notify_only: '僅發通知（不自動開窗）',
 };
 
@@ -61,6 +64,8 @@ export function TrackerCard({
   onDetectBranches,
   onCheckNow,
   onSetBranchSelected,
+  onAddBranch,
+  onOpenExternal,
   onToggleDate,
   onClearAllDates,
   onUpdateSettings,
@@ -68,6 +73,7 @@ export function TrackerCard({
   const [urlInput, setUrlInput] = useState(tracker.booking_url);
   const [nameInput, setNameInput] = useState(tracker.name);
   const [platformInput, setPlatformInput] = useState<BookingPlatform>(tracker.platform);
+  const [manualBranchName, setManualBranchName] = useState('');
   const [detectStatus, setDetectStatus] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
   const [savingUrl, setSavingUrl] = useState(false);
@@ -86,7 +92,7 @@ export function TrackerCard({
   let disableActivateReason: string | null = null;
   if (!tracker.is_active) {
     if (selectedBranchesCount === 0) {
-      disableActivateReason = '請先辨識並至少勾選一家分店';
+      disableActivateReason = '請先辨識或手動新增並至少勾選一家分店';
     } else if (selectedMealsCount === 0) {
       disableActivateReason = '請至少勾選一個餐期';
     }
@@ -100,8 +106,9 @@ export function TrackerCard({
         booking_url: urlInput,
         platform: platformInput,
       });
-      // 依規格：使用者儲存網址後自動啟動分店辨識
-      await handleDetectBranchesClick();
+      if (tracker.booking_mode !== 'manual_reminder') {
+        await handleDetectBranchesClick();
+      }
     } finally {
       setSavingUrl(false);
     }
@@ -124,13 +131,23 @@ export function TrackerCard({
     }
   }
 
+  async function handleAddManualBranchClick() {
+    const trimmed = manualBranchName.trim();
+    if (!trimmed) return;
+    await onAddBranch(tracker.id, trimmed);
+    setManualBranchName('');
+  }
+
   async function handleCheckNowClick() {
     setChecking(true);
-    setCheckSummaryMsg('正在逐一檢查所選分店 × 日期 × 餐期...');
+    setCheckSummaryMsg('正在執行檢查...');
     try {
       const summary = await onCheckNow(tracker.id);
       if (summary.skippedReason) {
         setCheckSummaryMsg(`已跳過：${summary.skippedReason}`);
+      } else if (summary.manualReminderTriggered) {
+        setCheckSummaryMsg('已送出桌面提醒，並可點「用一般瀏覽器開啟」直接查看訂位頁！');
+        await onOpenExternal(tracker.booking_url);
       } else {
         setCheckSummaryMsg(
           `檢查完成：共 ${summary.checkedCount}/${summary.totalCombinations} 組，找到 ${summary.availableCount} 組有空位，失敗 ${summary.errorCount} 組`
@@ -253,7 +270,7 @@ export function TrackerCard({
         </div>
         {tracker.branches.length === 0 ? (
           <p className="muted-text">
-            尚未辨識分店，請點上方「重新辨識分店」取得分店清單後再自行勾選。
+            尚未辨識分店，請點上方「重新辨識分店」，或直接在下方手動新增分店名稱（inline 餐廳推薦手動新增）。
           </p>
         ) : (
           <div className="checkbox-group">
@@ -271,6 +288,37 @@ export function TrackerCard({
             ))}
           </div>
         )}
+
+        <div className="action-bar-left" style={{ marginTop: '10px' }}>
+          <input
+            type="text"
+            placeholder="手動輸入分店名稱（例如：台北漢來店）"
+            value={manualBranchName}
+            onChange={(e) => setManualBranchName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void handleAddManualBranchClick();
+              }
+            }}
+            style={{
+              height: '34px',
+              padding: '0 10px',
+              border: '1px solid var(--border)',
+              borderRadius: '8px',
+              fontSize: '13px',
+              minWidth: '240px',
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!manualBranchName.trim()}
+            onClick={() => void handleAddManualBranchClick()}
+          >
+            手動新增分店
+          </button>
+        </div>
       </div>
 
       {/* 日曆區 */}
@@ -323,7 +371,19 @@ export function TrackerCard({
             disabled={checking}
             onClick={() => void handleCheckNowClick()}
           >
-            {checking ? '檢查中...' : '立即檢查'}
+            {checking
+              ? '檢查中...'
+              : tracker.booking_mode === 'manual_reminder'
+                ? '立即開啟提醒'
+                : '立即檢查'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void onOpenExternal(tracker.booking_url)}
+          >
+            用一般 Chrome 開啟訂位頁 ↗
           </button>
 
           <label className="inline-toggle">
@@ -339,7 +399,7 @@ export function TrackerCard({
         </div>
 
         <div className="field mode-select-inline">
-          <label htmlFor={`mode-${tracker.id}`}>發現空位動作</label>
+          <label htmlFor={`mode-${tracker.id}`}>監控／發現空位模式</label>
           <select
             id={`mode-${tracker.id}`}
             value={tracker.booking_mode}
@@ -349,6 +409,7 @@ export function TrackerCard({
           >
             <option value="auto_if_no_deposit">{BOOKING_MODE_LABELS.auto_if_no_deposit}</option>
             <option value="assisted">{BOOKING_MODE_LABELS.assisted}</option>
+            <option value="manual_reminder">{BOOKING_MODE_LABELS.manual_reminder}</option>
             <option value="notify_only">{BOOKING_MODE_LABELS.notify_only}</option>
           </select>
         </div>

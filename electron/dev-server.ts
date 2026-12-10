@@ -168,14 +168,20 @@ async function main() {
       }
 
       const branchMatch = pathname.match(/^\/api\/trackers\/(\d+)\/branches$/);
-      if (branchMatch && req.method === 'PATCH') {
+      if (branchMatch) {
         const id = Number(branchMatch[1]);
-        const body = await readJsonBody<{ branch_name: string; is_selected: boolean }>(req);
-        return sendJson(
-          res,
-          200,
-          repo.setBranchSelected(id, body.branch_name, Boolean(body.is_selected))
-        );
+        if (req.method === 'PATCH') {
+          const body = await readJsonBody<{ branch_name: string; is_selected: boolean }>(req);
+          return sendJson(
+            res,
+            200,
+            repo.setBranchSelected(id, body.branch_name, Boolean(body.is_selected))
+          );
+        }
+        if (req.method === 'POST') {
+          const body = await readJsonBody<{ branch_name: string }>(req);
+          return sendJson(res, 200, repo.addManualBranch(id, body.branch_name));
+        }
       }
 
       const datesToggleMatch = pathname.match(/^\/api\/trackers\/(\d+)\/dates\/toggle$/);

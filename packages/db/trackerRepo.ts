@@ -265,6 +265,29 @@ export class TrackerRepository {
     return this.getTrackerById(trackerId)!;
   }
 
+  /**
+   * 手動新增分店（適用於 inline 等反自動化平台無法自動抓分店時，新增後預設勾選）
+   */
+  addManualBranch(trackerId: number, rawBranchName: string): Tracker {
+    const existing = this.getTrackerById(trackerId);
+    if (!existing) {
+      throw new Error(`找不到追蹤器 #${trackerId}`);
+    }
+    const branchName = rawBranchName.trim();
+    if (!branchName) {
+      throw new Error('分店名稱不可為空');
+    }
+    const now = getTaipeiNowIso();
+    this.db.run(
+      `INSERT INTO tracker_branches (tracker_id, branch_name, is_selected, last_seen_at)
+       VALUES (?, ?, 1, ?)
+       ON CONFLICT(tracker_id, branch_name) DO UPDATE SET is_selected = 1, last_seen_at = excluded.last_seen_at`,
+      [trackerId, branchName, now]
+    );
+    this.db.save();
+    return this.getTrackerById(trackerId)!;
+  }
+
   toggleDate(trackerId: number, dateStr: string): Tracker {
     const existing = this.getTrackerById(trackerId);
     if (!existing) {

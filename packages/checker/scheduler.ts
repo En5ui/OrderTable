@@ -34,7 +34,8 @@ export class MonitoringScheduler {
     private readonly checkEngine: CheckEngine,
     private readonly emailNotifier: EmailNotifier,
     private readonly bookingAssistant?: BookingAssistant,
-    private readonly onSlotsNotified?: (event: SlotNotificationEvent) => void
+    private readonly onSlotsNotified?: (event: SlotNotificationEvent) => void,
+    private readonly onManualReminder?: (tracker: Tracker) => void
   ) {}
 
   start(): void {
@@ -77,6 +78,11 @@ export class MonitoringScheduler {
     const summary = await this.checkEngine.checkTracker(trackerId);
     const tracker = this.trackerRepo.getTrackerById(trackerId);
     if (!tracker) return summary;
+
+    if (summary.manualReminderTriggered) {
+      this.onManualReminder?.(tracker);
+      return summary;
+    }
 
     // 取出尚未成功通知的空位（包含本輪新發現與先前寄信失敗待重試的空位）
     const unnotified = this.checkRunRepo.listUnnotifiedSlots(tracker.id);

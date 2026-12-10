@@ -2,7 +2,11 @@ export type BookingPlatform = 'inline' | 'eztable' | 'unknown';
 
 export type MealPeriod = 'lunch' | 'afternoon_tea' | 'dinner';
 
-export type BookingMode = 'notify_only' | 'assisted' | 'auto_if_no_deposit';
+export type BookingMode =
+  | 'notify_only'
+  | 'assisted'
+  | 'auto_if_no_deposit'
+  | 'manual_reminder';
 
 export type CheckRunStatus = 'available' | 'unavailable' | 'error' | 'manual_required';
 

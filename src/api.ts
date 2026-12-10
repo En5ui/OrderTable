@@ -176,6 +176,16 @@ export const trackerApi = {
     );
   },
 
+  async addBranch(id: number, branchName: string): Promise<Tracker> {
+    if (window.electronAPI) {
+      return window.electronAPI.trackers.addBranch(id, branchName);
+    }
+    return httpJson<Tracker>(`/api/trackers/${id}/branches`, {
+      method: 'POST',
+      body: JSON.stringify({ branch_name: branchName }),
+    });
+  },
+
   async openLoginWindow(targetUrl: string): Promise<{ opened: boolean }> {
     if (window.electronAPI) {
       return window.electronAPI.browser.openLogin(targetUrl);
@@ -184,5 +194,13 @@ export const trackerApi = {
       method: 'POST',
       body: JSON.stringify({ target_url: targetUrl }),
     });
+  },
+
+  async openExternalBrowser(targetUrl: string): Promise<{ opened: boolean }> {
+    if (window.electronAPI) {
+      return window.electronAPI.browser.openExternal(targetUrl);
+    }
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    return { opened: true };
   },
 };

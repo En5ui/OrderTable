@@ -22,6 +22,7 @@ export interface ElectronAPI {
     detectBranches: (id: number) => Promise<SyncBranchesResult>;
     checkNow: (id: number) => Promise<CheckTrackerSummary>;
     setBranchSelected: (id: number, branchName: string, isSelected: boolean) => Promise<Tracker>;
+    addBranch: (id: number, branchName: string) => Promise<Tracker>;
     toggleDate: (id: number, dateStr: string) => Promise<Tracker>;
     clearAllDates: (id: number) => Promise<{ tracker: Tracker; clearedCount: number }>;
     updateSettings: (id: number, input: UpdateTrackerSettingsInput) => Promise<Tracker>;
@@ -39,6 +40,7 @@ export interface ElectronAPI {
   };
   browser: {
     openLogin: (targetUrl: string) => Promise<{ opened: boolean }>;
+    openExternal: (targetUrl: string) => Promise<{ opened: boolean }>;
   };
 }
 
@@ -54,6 +56,7 @@ const api: ElectronAPI = {
     checkNow: (id) => ipcRenderer.invoke('trackers:checkNow', id),
     setBranchSelected: (id, branchName, isSelected) =>
       ipcRenderer.invoke('trackers:setBranchSelected', id, branchName, isSelected),
+    addBranch: (id, branchName) => ipcRenderer.invoke('trackers:addBranch', id, branchName),
     toggleDate: (id, dateStr) => ipcRenderer.invoke('trackers:toggleDate', id, dateStr),
     clearAllDates: (id) => ipcRenderer.invoke('trackers:clearAllDates', id),
     updateSettings: (id, input) => ipcRenderer.invoke('trackers:updateSettings', id, input),
@@ -71,6 +74,7 @@ const api: ElectronAPI = {
   },
   browser: {
     openLogin: (targetUrl) => ipcRenderer.invoke('browser:openLogin', targetUrl),
+    openExternal: (targetUrl) => ipcRenderer.invoke('browser:openExternal', targetUrl),
   },
 };
 

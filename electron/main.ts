@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, Tray } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, shell, Tray } from 'electron';
 import { getPlatformAdapter } from '../packages/adapters';
 import { openLoginWindow } from '../packages/adapters/browser';
 import { BookingAssistant } from '../packages/checker/bookingAssistant';
@@ -13,6 +13,7 @@ import { EmailNotifier } from '../packages/mailer/emailNotifier';
 import type {
   CreateTrackerInput,
   GlobalSettings,
+  Tracker,
   UpdateTrackerInput,
   UpdateTrackerSettingsInput,
 } from '../packages/shared/types';
@@ -80,6 +81,23 @@ function showDesktopNotification(event: SlotNotificationEvent): void {
       mainWindow.show();
       mainWindow.focus();
     }
+  });
+  n.show();
+}
+
+function showManualReminderNotification(tracker: Tracker): void {
+  if (!Notification.isSupported()) return;
+  const branches = tracker.branches
+    .filter((b) => b.is_selected)
+    .map((b) => b.branch_name)
+    .join('、');
+  const dates = tracker.dates.map((d) => d.date).slice(0, 3).join('、');
+  const n = new Notification({
+    title: `⏰ ${tracker.name} 訂位檢查提醒`,
+    body: `點擊此通知，立即用一般 Chrome 開啟訂位頁！\n分店：${branches || '全部'}｜日期：${dates || '未指定'}`,
+  });
+  n.on('click', () => {
+    void shell.openExternal(tracker.booking_url);
   });
   n.show();
 }
@@ -170,6 +188,9 @@ function registerIpcHandlers(
     (_event, id: number, branchName: string, isSelected: boolean) =>
       repo.setBranchSelected(id, branchName, isSelected)
   );
+  ipcMain.handle('trackers:addBranch', (_event, id: number, branchName: string) =>
+    repo.addManualBranch(id, branchName)
+  );
   ipcMain.handle('trackers:toggleDate', (_event, id: number, dateStr: string) =>
     repo.toggleDate(id, dateStr)
   );
@@ -192,6 +213,10 @@ function registerIpcHandlers(
 
   ipcMain.handle('browser:openLogin', async (_event, targetUrl: string) => {
     await openLoginWindow(targetUrl, resolveProfilePath());
+    return { opened: true };
+  });
+  ipcMain.handle('browser:openExternal', async (_event, targetUrl: string) => {
+    await shell.openExternal(targetUrl);
     return { opened: true };
   });
 }
@@ -246,7 +271,8 @@ app.whenReady().then(async () => {
     checkEngine,
     emailNotifier,
     bookingAssistant,
-    showDesktopNotification
+    showDesktopNotification,
+    showManualReminderNotification
   );
 
   registerIpcHandlers(trackerRepo, checkRunRepo, scheduler);

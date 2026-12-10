@@ -15,6 +15,7 @@ export interface CheckTrackerSummary {
   trackerId: number;
   trackerName: string;
   skippedReason?: string;
+  manualReminderTriggered?: boolean;
   totalCombinations: number;
   checkedCount: number;
   availableCount: number;
@@ -117,6 +118,30 @@ export class CheckEngine {
         availableCount: 0,
         errorCount: 0,
         runs: [],
+        newUnnotifiedSlots: [],
+      };
+    }
+
+    if (tracker.booking_mode === 'manual_reminder') {
+      const run = this.checkRunRepo.recordCheckRun({
+        tracker_id: tracker.id,
+        branch_name: selectedBranches.map((b) => b.branch_name).join('、'),
+        date: validDates[0],
+        meal_period: mealPeriods[0],
+        party_size: tracker.settings.party_size,
+        status: 'manual_required',
+        slots: [],
+        error: '已發送一般 Chrome 桌面提醒（不透過自動化瀏覽器，避免被 inline 攔截）',
+      });
+      return {
+        trackerId: tracker.id,
+        trackerName: tracker.name,
+        manualReminderTriggered: true,
+        totalCombinations: 1,
+        checkedCount: 1,
+        availableCount: 0,
+        errorCount: 0,
+        runs: [run],
         newUnnotifiedSlots: [],
       };
     }
