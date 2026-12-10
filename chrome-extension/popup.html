@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OrderTable 一鍵填表設定</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <h1>⚡ OrderTable 快速填表</h1>
+        <p class="subtitle">支援 inline / EZTABLE · 資料僅存於本機 Chrome</p>
+      </header>
+
+      <form id="profile-form" class="form">
+        <div class="row-2">
+          <div class="field">
+            <label for="name">訂位人姓名</label>
+            <input id="name" type="text" placeholder="王小明" required />
+          </div>
+          <div class="field">
+            <label for="gender">稱謂</label>
+            <select id="gender">
+              <option value="male">先生</option>
+              <option value="female">小姐</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="phone">手機號碼</label>
+          <input id="phone" type="tel" placeholder="0912345678" required />
+        </div>
+
+        <div class="field">
+          <label for="email">Email 信箱</label>
+          <input id="email" type="email" placeholder="you@gmail.com" required />
+        </div>
+
+        <div class="field">
+          <label for="note">特殊需求／備註（選填）</label>
+          <input id="note" type="text" placeholder="例如：慶生、不吃生食、需要兒童椅" />
+        </div>
+
+        <div class="toggles">
+          <label class="toggle">
+            <input id="autoFill" type="checkbox" checked />
+            <span>進入訂位表單頁時<strong>自動填入</strong></span>
+          </label>
+          <label class="toggle">
+            <input id="autoAgree" type="checkbox" checked />
+            <span>自動勾選「已閱讀並同意訂位條款」</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">儲存設定</button>
+          <button type="button" id="fill-now-btn" class="btn">立即填入目前分頁</button>
+        </div>
+
+        <div id="status" class="status" aria-live="polite"></div>
+      </form>
+
+      <section class="shortcuts">
+        <div class="shortcuts-title">搶位常用捷徑（一般 Chrome 開啟）</div>
+        <div class="shortcut-btns">
+          <a
+            class="shortcut-link"
+            href="https://inline.app/booking/-NeqTSgDQOAYi30lg4a7:inline-live-3?language=zh-tw"
+            target="_blank"
+            rel="noreferrer"
+          >
+            島語（inline）↗
+          </a>
+          <a
+            class="shortcut-link"
+            href="https://tw.eztable.com/channel/3378"
+            target="_blank"
+            rel="noreferrer"
+          >
+            旭集（EZTABLE）↗
+          </a>
+        </div>
+        <p class="tip">快捷鍵：在訂位頁面按 <code>Alt + Q</code> 即可瞬間一鍵填表。</p>
+      </section>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

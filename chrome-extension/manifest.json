@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "OrderTable 一鍵訂位填表助手",
+  "version": "1.0.0",
+  "description": "專為 inline 與 EZTABLE 設計的本機一鍵／自動填表工具：瞬間填入姓名、稱謂、手機、Email、備註並勾選條款，加快每月 1 號搶位速度。",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "OrderTable 一鍵填表設定"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://inline.app/*",
+        "https://*.inline.app/*",
+        "https://*.eztable.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
