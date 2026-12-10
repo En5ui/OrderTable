@@ -1,0 +1,50 @@
+name: Build Windows Desktop App
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typecheck and tests
+        run: npm run typecheck && npm test
+
+      - name: Build Windows portable zip
+        run: npm run dist:win
+
+      - name: Upload Windows zip as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrderTable-Windows-x64
+          path: release/*.zip
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = (Get-ChildItem release/*.zip | Select-Object -First 1).FullName
+          $tag = "v0.1.0"
+          gh release delete $tag --yes 2>$null
+          gh release create $tag $zip `
+            --title "OrderTable $tag (Windows 免安裝桌面版)" `
+            --notes "Windows 64 位元免安裝桌面版。下載解壓縮後雙擊 OrderTable.exe 即可啟動（需安裝 Chrome 或 Edge）。" `
+            --target main
