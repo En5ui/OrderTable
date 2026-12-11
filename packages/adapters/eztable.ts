@@ -72,10 +72,10 @@ export class EztableAdapter implements BookingPlatformAdapter {
   }
 
   async checkAvailability(input: CheckAvailabilityInput): Promise<CheckAvailabilityResult> {
-    const branchUrl = await this.resolveBranchUrl(input.bookingUrl, input.branchName);
-    const targetUrl = `${branchUrl}?date=${encodeURIComponent(input.date)}&people=${encodeURIComponent(
-      String(input.partySize)
-    )}`;
+    const parsedUrl = new URL(input.bookingUrl);
+    parsedUrl.searchParams.set('date', input.date);
+    parsedUrl.searchParams.set('people', String(input.partySize));
+    const targetUrl = parsedUrl.toString();
 
     return withBrowserPage({}, async (page) => {
       const response = await page.goto(targetUrl, {

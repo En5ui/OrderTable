@@ -71,8 +71,13 @@ test('supports tracker CRUD, activation guardrails, cascade delete, and persiste
   assert.deepEqual(ez.dates, []);
   assert.deepEqual(ez.settings.meal_periods, []);
 
-  // 未勾選分店或餐期時不可恢復監控
-  assert.throws(() => repo1.setTrackerActive(ez.id, true), /分店/);
+  // 未勾選餐期時不可恢復監控（不需勾選分店）
+  assert.throws(() => repo1.setTrackerActive(ez.id, true), /餐期/);
+
+  // 設定餐期與人數後即可直接恢復監控
+  repo1.updateSettings(ez.id, { meal_periods: ['afternoon_tea', 'dinner'], party_size: 4 });
+  const resumed = repo1.setTrackerActive(ez.id, true);
+  assert.equal(resumed.is_active, true);
 
   // 辨識分店後，新分店預設不勾選
   const sync1 = repo1.syncBranches(ez.id, ['台北信義店', '台北天母店', '高雄義享店']);
@@ -82,14 +87,7 @@ test('supports tracker CRUD, activation guardrails, cascade delete, and persiste
   // 勾選兩家分店
   repo1.setBranchSelected(ez.id, '台北信義店', true);
   repo1.setBranchSelected(ez.id, '台北天母店', true);
-
-  // 仍未選餐期，不可恢復監控
-  assert.throws(() => repo1.setTrackerActive(ez.id, true), /餐期/);
-
-  // 設定餐期與人數後即可恢復監控
-  repo1.updateSettings(ez.id, { meal_periods: ['afternoon_tea', 'dinner'], party_size: 4 });
-  const resumed = repo1.setTrackerActive(ez.id, true);
-  assert.equal(resumed.is_active, true);
+  repo1.setTrackerActive(ez.id, true);
 
   // 重新辨識分店：保留原勾選，新增的預設不勾選，消失的被移除
   const sync2 = repo1.syncBranches(ez.id, ['台北信義店', '竹北遠百店']);

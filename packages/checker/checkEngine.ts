@@ -99,20 +99,15 @@ export class CheckEngine {
 
   private async runCombinations(tracker: Tracker): Promise<CheckTrackerSummary> {
     const today = getTaipeiTodayStr();
-    const selectedBranches = tracker.branches.filter((b) => b.is_selected);
     const validDates = tracker.dates.map((d) => d.date).filter((d) => d >= today);
     const mealPeriods = tracker.settings.meal_periods;
 
-    if (selectedBranches.length === 0 || validDates.length === 0 || mealPeriods.length === 0) {
+    if (validDates.length === 0 || mealPeriods.length === 0) {
       return {
         trackerId: tracker.id,
         trackerName: tracker.name,
         skippedReason:
-          selectedBranches.length === 0
-            ? '未勾選分店'
-            : validDates.length === 0
-              ? '無今天或未來的指定日期'
-              : '未勾選餐期',
+          validDates.length === 0 ? '無今天或未來的指定日期' : '未勾選餐期',
         totalCombinations: 0,
         checkedCount: 0,
         availableCount: 0,
@@ -125,7 +120,7 @@ export class CheckEngine {
     if (tracker.booking_mode === 'manual_reminder') {
       const run = this.checkRunRepo.recordCheckRun({
         tracker_id: tracker.id,
-        branch_name: selectedBranches.map((b) => b.branch_name).join('、'),
+        branch_name: tracker.name,
         date: validDates[0],
         meal_period: mealPeriods[0],
         party_size: tracker.settings.party_size,
@@ -148,11 +143,9 @@ export class CheckEngine {
 
     const adapter = this.resolveAdapter(tracker.platform);
     const combinations: Array<{ branchName: string; date: string; mealPeriod: MealPeriod }> = [];
-    for (const branch of selectedBranches) {
-      for (const date of validDates) {
-        for (const mealPeriod of mealPeriods) {
-          combinations.push({ branchName: branch.branch_name, date, mealPeriod });
-        }
+    for (const date of validDates) {
+      for (const mealPeriod of mealPeriods) {
+        combinations.push({ branchName: tracker.name, date, mealPeriod });
       }
     }
 

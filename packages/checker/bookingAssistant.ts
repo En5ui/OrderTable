@@ -1,6 +1,5 @@
 import type { Page } from 'playwright';
 import { inspectPageGuards, launchPersistentBrowser, randomDelay } from '../adapters/browser';
-import { EztableAdapter } from '../adapters/eztable';
 import type { TrackerRepository } from '../db/trackerRepo';
 import type { FoundSlot, GlobalSettings, Tracker } from '../shared/types';
 
@@ -114,8 +113,6 @@ async function prefillContactForm(page: Page, settings: GlobalSettings): Promise
  *   一律停在最後一步並保留可見 Chrome 視窗讓使用者 5 秒接手。
  */
 export class BookingAssistant {
-  private readonly eztableAdapter = new EztableAdapter();
-
   constructor(private readonly trackerRepo: TrackerRepository) {}
 
   async handleFoundSlot(
@@ -130,13 +127,10 @@ export class BookingAssistant {
     try {
       let targetUrl = tracker.booking_url;
       if (tracker.platform === 'eztable') {
-        const branchUrl = await this.eztableAdapter.resolveBranchUrl(
-          tracker.booking_url,
-          slot.branch_name
-        );
-        targetUrl = `${branchUrl}?date=${encodeURIComponent(slot.date)}&people=${encodeURIComponent(
-          String(slot.party_size)
-        )}`;
+        const parsedUrl = new URL(tracker.booking_url);
+        parsedUrl.searchParams.set('date', slot.date);
+        parsedUrl.searchParams.set('people', String(slot.party_size));
+        targetUrl = parsedUrl.toString();
       }
 
       // 開啟可見 Chrome 視窗（沿用本機 browser-profile 登入狀態），不自動關閉以便使用者接手
@@ -144,19 +138,6 @@ export class BookingAssistant {
       const page = context.pages()[0] ?? (await context.newPage());
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
       await randomDelay(1200, 2000);
-
-      // 若為 inline 多店頁，先點選對應分店
-      if (tracker.platform === 'inline') {
-        const branchLink = page
-          .locator('a[href*="/booking/"]')
-          .filter({ hasText: slot.branch_name })
-          .first();
-        if ((await branchLink.count()) > 0) {
-          await branchLink.click().catch(() => {});
-          await page.waitForLoadState('domcontentloaded').catch(() => {});
-          await randomDelay(1000, 1800);
-        }
-      }
 
       // 嘗試點擊目標時段按鈕（例如 14:30）
       const slotBtn = page
@@ -189,9 +170,13 @@ export class BookingAssistant {
             await randomDelay(1500, 2500);
             // 自動暫停該追蹤器，避免下一輪重複訂位
             this.trackerRepo.setTrackerActive(tracker.id, false);
+            const targetLabel =
+              slot.branch_name && slot.branch_name !== tracker.name
+                ? `${tracker.name} ${slot.branch_name}`
+                : tracker.name;
             return {
               action: 'auto_submitted',
-              message: `已免訂金自動送出 ${slot.branch_name} ${slot.date} ${slot.slot_time}（已自動暫停此追蹤器避免重複下訂，Chrome 視窗保留供確認）`,
+              message: `已免訂金自動送出 ${targetLabel} ${slot.date} ${slot.slot_time}（已自動暫停此追蹤器避免重複下訂，Chrome 視窗保留供確認）`,
             };
           }
         }

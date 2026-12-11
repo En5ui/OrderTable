@@ -464,10 +464,6 @@ export class TrackerRepository {
   }
 
   private assertCanActivate(tracker: Tracker): void {
-    const selectedBranches = tracker.branches.filter((b) => b.is_selected);
-    if (selectedBranches.length === 0) {
-      throw new Error('請至少勾選一家分店後，再恢復監控');
-    }
     if (tracker.settings.meal_periods.length === 0) {
       throw new Error('請至少勾選一個餐期（午餐／下午茶／晚餐）後，再恢復監控');
     }

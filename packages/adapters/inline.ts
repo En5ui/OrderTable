@@ -166,15 +166,12 @@ export class InlineAdapter implements BookingPlatformAdapter {
         };
       }
 
-      // 若目前頁面為多店清單，點擊對應分店進入該分店訂位頁
-      const branchLink = page
-        .locator('a[href*="/booking/"]')
-        .filter({ hasText: input.branchName })
-        .first();
-      if ((await branchLink.count()) > 0) {
-        await branchLink.click();
-        await page.waitForLoadState('domcontentloaded');
-        await randomDelay(1500, 2600);
+      if (response && response.status() >= 400) {
+        return {
+          available: false,
+          slots: [],
+          error: `無法開啟 inline 分店訂位頁（HTTP ${response.status()}）`,
+        };
       }
 
       // 選擇人數

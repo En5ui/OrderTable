@@ -20,13 +20,13 @@ test('CheckEngine isolates single-combo failures, skips past dates, and deduplic
   const checkRunRepo = new CheckRunRepository(db);
 
   const tracker = trackerRepo.createTracker({
-    name: '旭集',
-    booking_url: 'https://tw.eztable.com/channel/3378',
+    name: '旭集 台北信義店',
+    booking_url: 'https://tw.eztable.com/restaurant/12345',
   });
-  trackerRepo.syncBranches(tracker.id, ['旭集 - 台北信義店', '旭集 - 台北天母店']);
-  trackerRepo.setBranchSelected(tracker.id, '旭集 - 台北信義店', true);
-  trackerRepo.setBranchSelected(tracker.id, '旭集 - 台北天母店', true);
-  trackerRepo.updateSettings(tracker.id, { meal_periods: ['afternoon_tea'], party_size: 2 });
+  trackerRepo.updateSettings(tracker.id, {
+    meal_periods: ['afternoon_tea', 'dinner'],
+    party_size: 2,
+  });
 
   // 一個過去日期（應被自動略過）+ 一個未來日期
   trackerRepo.toggleDate(tracker.id, '2020-01-01');
@@ -37,7 +37,7 @@ test('CheckEngine isolates single-combo failures, skips past dates, and deduplic
       return [];
     },
     async checkAvailability(input) {
-      if (input.branchName.includes('台北信義店')) {
+      if (input.mealPeriod === 'afternoon_tea') {
         return { available: true, slots: ['14:30'] };
       }
       throw new Error('模擬網路逾時');
@@ -48,7 +48,7 @@ test('CheckEngine isolates single-combo failures, skips past dates, and deduplic
     adapterResolver: () => mockAdapter,
   });
 
-  // 第一輪檢查：兩家分店 × 1 個未來日期 × 1 餐期 = 2 組
+  // 第一輪檢查：1 個未來日期 × 2 餐期 = 2 組（不需勾選分店，直接針對分店網頁偵測）
   const round1 = await engine.checkTracker(tracker.id);
   assert.equal(round1.totalCombinations, 2);
   assert.equal(round1.checkedCount, 2);
@@ -56,6 +56,7 @@ test('CheckEngine isolates single-combo failures, skips past dates, and deduplic
   assert.equal(round1.errorCount, 1);
   assert.equal(round1.newUnnotifiedSlots.length, 1);
   assert.equal(round1.newUnnotifiedSlots[0].slot_time, '14:30');
+  assert.equal(round1.newUnnotifiedSlots[0].branch_name, '旭集 台北信義店');
 
   // 標記已通知後，第二輪檢查同一空位不應再重複成為新通知
   checkRunRepo.markSlotsNotified(round1.newUnnotifiedSlots.map((s) => s.id));
@@ -66,7 +67,7 @@ test('CheckEngine isolates single-combo failures, skips past dates, and deduplic
   // 檢查紀錄可查詢並包含兩輪共 4 筆
   const runs = checkRunRepo.listCheckRuns({ trackerId: tracker.id, limit: 50 });
   assert.equal(runs.length, 4);
-  assert.equal(runs[0].tracker_name, '旭集');
+  assert.equal(runs[0].tracker_name, '旭集 台北信義店');
 
   db.close();
 });

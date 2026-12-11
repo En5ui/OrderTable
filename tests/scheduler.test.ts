@@ -25,23 +25,19 @@ test('MonitoringScheduler sends email once per slot, retries on failure, and ski
   trackerRepo.updateGlobalSettings({ notify_email: 'owner@example.com' });
 
   const activeTracker = trackerRepo.createTracker({
-    name: '旭集',
-    booking_url: 'https://tw.eztable.com/channel/3378',
+    name: '旭集 台北信義店',
+    booking_url: 'https://tw.eztable.com/restaurant/12345',
     booking_mode: 'notify_only',
   });
-  trackerRepo.syncBranches(activeTracker.id, ['旭集 - 台北信義店']);
-  trackerRepo.setBranchSelected(activeTracker.id, '旭集 - 台北信義店', true);
   trackerRepo.updateSettings(activeTracker.id, { meal_periods: ['afternoon_tea'], party_size: 2 });
   trackerRepo.toggleDate(activeTracker.id, '2099-12-17');
   trackerRepo.setTrackerActive(activeTracker.id, true);
 
   const pausedTracker = trackerRepo.createTracker({
-    name: '島語',
-    booking_url: 'https://inline.app/booking/-NeqTSgDQOAYi30lg4a7:inline-live-3',
+    name: '島語 台北漢來店',
+    booking_url: 'https://inline.app/booking/-NeqTSgDQOAYi30lg4a7:inline-live-3/-NeqTSp0...',
     booking_mode: 'notify_only',
   });
-  trackerRepo.syncBranches(pausedTracker.id, ['台北漢來店']);
-  trackerRepo.setBranchSelected(pausedTracker.id, '台北漢來店', true);
   trackerRepo.updateSettings(pausedTracker.id, { meal_periods: ['dinner'], party_size: 2 });
   trackerRepo.toggleDate(pausedTracker.id, '2099-12-17');
   // 保持 is_active = false

@@ -8,7 +8,6 @@ import {
   type BookingPlatform,
   type GlobalSettings,
   type MealPeriod,
-  type SyncBranchesResult,
   type Tracker,
 } from '../packages/shared/types';
 import { trackerApi } from './api';
@@ -125,7 +124,7 @@ export function App() {
 
   async function handleDelete(tracker: Tracker) {
     const confirmed = window.confirm(
-      `確定要刪除「${tracker.name}」嗎？這會一併刪除該追蹤器的分店、日期設定與所有檢查紀錄。`
+      `確定要刪除「${tracker.name}」嗎？這會一併刪除該追蹤器的日期設定與所有檢查紀錄。`
     );
     if (!confirmed) return;
 
@@ -140,38 +139,11 @@ export function App() {
     }
   }
 
-  async function handleDetectBranches(id: number): Promise<SyncBranchesResult> {
-    setError(null);
-    const result = await trackerApi.detectBranches(id);
-    replaceTracker(result.tracker);
-    return result;
-  }
-
   async function handleCheckNow(id: number): Promise<CheckTrackerSummary> {
     setError(null);
     const summary = await trackerApi.checkNow(id);
     await loadCheckRuns(runsFilter);
     return summary;
-  }
-
-  async function handleSetBranchSelected(id: number, branchName: string, isSelected: boolean) {
-    setError(null);
-    try {
-      const updated = await trackerApi.setBranchSelected(id, branchName, isSelected);
-      replaceTracker(updated);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '更新分店勾選失敗');
-    }
-  }
-
-  async function handleAddBranch(id: number, branchName: string) {
-    setError(null);
-    try {
-      const updated = await trackerApi.addBranch(id, branchName);
-      replaceTracker(updated);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '手動新增分店失敗');
-    }
   }
 
   async function handleOpenExternal(targetUrl: string) {
@@ -283,11 +255,11 @@ export function App() {
         <form onSubmit={handleCreate}>
           <div className="form-grid">
             <div className="field">
-              <label htmlFor="restaurant-name">餐廳名稱</label>
+              <label htmlFor="restaurant-name">餐廳／分店名稱</label>
               <input
                 id="restaurant-name"
                 type="text"
-                placeholder="例如：旭集、島語"
+                placeholder="例如：旭集 台北信義店、島語 台北漢來店"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -295,11 +267,11 @@ export function App() {
             </div>
 
             <div className="field">
-              <label htmlFor="booking-url">訂位網址（自動辨識 inline / EZTABLE）</label>
+              <label htmlFor="booking-url">分店訂位網址（直接貼上分店頁，自動辨識 inline / EZTABLE）</label>
               <input
                 id="booking-url"
                 type="url"
-                placeholder="https://tw.eztable.com/channel/3378"
+                placeholder="https://tw.eztable.com/restaurant/12345"
                 value={bookingUrl}
                 onChange={(e) => setBookingUrl(e.target.value)}
                 required
@@ -346,7 +318,7 @@ export function App() {
         <div className="card empty-state">載入追蹤器中...</div>
       ) : trackers.length === 0 ? (
         <div className="card empty-state">
-          尚未建立任何追蹤器。請在上方輸入餐廳名稱與訂位網址開始建立。
+          尚未建立任何追蹤器。請在上方輸入餐廳／分店名稱與分店訂位網址開始建立。
         </div>
       ) : (
         <div className="tracker-list">
@@ -357,10 +329,7 @@ export function App() {
               onUpdateTracker={handleUpdateTracker}
               onToggleActive={handleToggleActive}
               onDelete={handleDelete}
-              onDetectBranches={handleDetectBranches}
               onCheckNow={handleCheckNow}
-              onSetBranchSelected={handleSetBranchSelected}
-              onAddBranch={handleAddBranch}
               onOpenExternal={handleOpenExternal}
               onToggleDate={handleToggleDate}
               onClearAllDates={handleClearAllDates}

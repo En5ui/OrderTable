@@ -55,13 +55,17 @@ export function buildAvailabilityEmail(
   slots: FoundSlot[],
   extraNote?: string
 ): { subject: string; text: string } {
+  const formatTarget = (branchName: string) =>
+    branchName && branchName !== tracker.name ? `${tracker.name} ${branchName}` : tracker.name;
+
   if (slots.length === 1) {
     const s = slots[0];
     const dateLabel = formatDateWithWeekday(s.date);
     const mealLabel = MEAL_LABELS[s.meal_period];
-    const subject = `${tracker.name} ${s.branch_name} ${dateLabel}${mealLabel}有空位`;
+    const targetLabel = formatTarget(s.branch_name);
+    const subject = `${targetLabel} ${dateLabel}${mealLabel}有空位`;
     const lines = [
-      `${tracker.name} ${s.branch_name}`,
+      targetLabel,
       `日期：${dateLabel}`,
       `餐期：${mealLabel}`,
       `時段：${s.slot_time}`,
@@ -77,8 +81,9 @@ export function buildAvailabilityEmail(
   const subject = `${tracker.name} 找到 ${slots.length} 個新空位`;
   const lines: string[] = [`${tracker.name} 本輪發現以下新空位：`, ''];
   for (const s of slots) {
+    const branchPrefix = s.branch_name && s.branch_name !== tracker.name ? `${s.branch_name}｜` : '';
     lines.push(
-      `- ${s.branch_name}｜${formatDateWithWeekday(s.date)}｜${MEAL_LABELS[s.meal_period]} ${s.slot_time}（${s.party_size} 人）`
+      `- ${branchPrefix}${formatDateWithWeekday(s.date)}｜${MEAL_LABELS[s.meal_period]} ${s.slot_time}（${s.party_size} 人）`
     );
   }
   lines.push('', `訂位頁：${tracker.booking_url}`);

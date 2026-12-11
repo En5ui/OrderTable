@@ -60,7 +60,7 @@ export function CheckRunsPanel({
 
       {runs.length === 0 ? (
         <p className="muted-text" style={{ marginTop: '12px' }}>
-          尚無檢查紀錄。請在追蹤器卡片勾選分店、日期與餐期後，按下「立即檢查」。
+          尚無檢查紀錄。請在追蹤器卡片勾選日期與餐期後，按下「立即檢查」。
         </p>
       ) : (
         <div className="runs-table-wrap">
@@ -80,7 +80,9 @@ export function CheckRunsPanel({
                   <td className="mono">{run.checked_at.replace('T', ' ').slice(0, 19)}</td>
                   <td>
                     <strong>{run.tracker_name}</strong>
-                    <div className="muted-text">{run.branch_name}</div>
+                    {run.branch_name && run.branch_name !== run.tracker_name && (
+                      <div className="muted-text">{run.branch_name}</div>
+                    )}
                   </td>
                   <td>
                     {formatDateWithWeekday(run.date)}

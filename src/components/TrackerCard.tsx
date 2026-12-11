@@ -3,7 +3,6 @@ import type {
   BookingMode,
   BookingPlatform,
   MealPeriod,
-  SyncBranchesResult,
   Tracker,
 } from '../../packages/shared/types';
 import { MultiDateCalendar } from './MultiDateCalendar';
@@ -24,10 +23,7 @@ interface TrackerCardProps {
   ) => Promise<void>;
   onToggleActive: (tracker: Tracker) => Promise<void>;
   onDelete: (tracker: Tracker) => Promise<void>;
-  onDetectBranches: (id: number) => Promise<SyncBranchesResult>;
   onCheckNow: (id: number) => Promise<CheckTrackerSummary>;
-  onSetBranchSelected: (id: number, branchName: string, isSelected: boolean) => Promise<void>;
-  onAddBranch: (id: number, branchName: string) => Promise<void>;
   onOpenExternal: (url: string) => Promise<void>;
   onToggleDate: (id: number, dateStr: string) => Promise<void>;
   onClearAllDates: (id: number) => Promise<void>;
@@ -61,10 +57,7 @@ export function TrackerCard({
   onUpdateTracker,
   onToggleActive,
   onDelete,
-  onDetectBranches,
   onCheckNow,
-  onSetBranchSelected,
-  onAddBranch,
   onOpenExternal,
   onToggleDate,
   onClearAllDates,
@@ -73,9 +66,7 @@ export function TrackerCard({
   const [urlInput, setUrlInput] = useState(tracker.booking_url);
   const [nameInput, setNameInput] = useState(tracker.name);
   const [platformInput, setPlatformInput] = useState<BookingPlatform>(tracker.platform);
-  const [manualBranchName, setManualBranchName] = useState('');
-  const [detectStatus, setDetectStatus] = useState<string | null>(null);
-  const [detecting, setDetecting] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [savingUrl, setSavingUrl] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkSummaryMsg, setCheckSummaryMsg] = useState<string | null>(null);
@@ -86,56 +77,28 @@ export function TrackerCard({
     setPlatformInput(tracker.platform);
   }, [tracker.booking_url, tracker.name, tracker.platform]);
 
-  const selectedBranchesCount = tracker.branches.filter((b) => b.is_selected).length;
   const selectedMealsCount = tracker.settings.meal_periods.length;
 
   let disableActivateReason: string | null = null;
   if (!tracker.is_active) {
-    if (selectedBranchesCount === 0) {
-      disableActivateReason = '請先辨識或手動新增並至少勾選一家分店';
-    } else if (selectedMealsCount === 0) {
+    if (selectedMealsCount === 0) {
       disableActivateReason = '請至少勾選一個餐期';
     }
   }
 
   async function handleSaveBasicInfo() {
     setSavingUrl(true);
+    setSaveStatus(null);
     try {
       await onUpdateTracker(tracker.id, {
         name: nameInput,
         booking_url: urlInput,
         platform: platformInput,
       });
-      if (tracker.booking_mode !== 'manual_reminder') {
-        await handleDetectBranchesClick();
-      }
+      setSaveStatus('已儲存分店訂位網址，將直接針對此網頁進行偵測。');
     } finally {
       setSavingUrl(false);
     }
-  }
-
-  async function handleDetectBranchesClick() {
-    setDetecting(true);
-    setDetectStatus('正在開啟訂位頁辨識分店...');
-    try {
-      const result = await onDetectBranches(tracker.id);
-      const removedMsg =
-        result.removedBranches.length > 0
-          ? `；已移除不存在分店：${result.removedBranches.join('、')}`
-          : '';
-      setDetectStatus(`辨識成功（共 ${result.tracker.branches.length} 家分店${removedMsg}）`);
-    } catch (err) {
-      setDetectStatus(`辨識失敗：${err instanceof Error ? err.message : '未知錯誤'}`);
-    } finally {
-      setDetecting(false);
-    }
-  }
-
-  async function handleAddManualBranchClick() {
-    const trimmed = manualBranchName.trim();
-    if (!trimmed) return;
-    await onAddBranch(tracker.id, trimmed);
-    setManualBranchName('');
   }
 
   async function handleCheckNowClick() {
@@ -213,11 +176,11 @@ export function TrackerCard({
         <div className="activate-hint">尚未啟用監控：{disableActivateReason}。</div>
       )}
 
-      {/* 訂位網址欄位 */}
+      {/* 分店訂位網址欄位 */}
       <div className="card-section">
         <div className="url-row">
           <div className="field">
-            <label>餐廳名稱</label>
+            <label>餐廳／分店名稱</label>
             <input
               type="text"
               value={nameInput}
@@ -225,7 +188,7 @@ export function TrackerCard({
             />
           </div>
           <div className="field">
-            <label>訂位網址</label>
+            <label>分店訂位網址（直接偵測此網頁）</label>
             <input
               type="url"
               value={urlInput}
@@ -251,74 +214,8 @@ export function TrackerCard({
           >
             {savingUrl ? '儲存中...' : '儲存網址'}
           </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={detecting}
-            onClick={() => void handleDetectBranchesClick()}
-          >
-            {detecting ? '辨識中...' : '重新辨識分店'}
-          </button>
         </div>
-        {detectStatus && <div className="status-line">{detectStatus}</div>}
-      </div>
-
-      {/* 分店清單 */}
-      <div className="card-section">
-        <div className="section-label">
-          分店清單（已勾選 {selectedBranchesCount} / {tracker.branches.length} 家；新辨識分店預設不勾選）
-        </div>
-        {tracker.branches.length === 0 ? (
-          <p className="muted-text">
-            尚未辨識分店，請點上方「重新辨識分店」，或直接在下方手動新增分店名稱（inline 餐廳推薦手動新增）。
-          </p>
-        ) : (
-          <div className="checkbox-group">
-            {tracker.branches.map((branch) => (
-              <label key={branch.id} className="checkbox-pill">
-                <input
-                  type="checkbox"
-                  checked={branch.is_selected}
-                  onChange={(e) =>
-                    void onSetBranchSelected(tracker.id, branch.branch_name, e.target.checked)
-                  }
-                />
-                <span>{branch.branch_name}</span>
-              </label>
-            ))}
-          </div>
-        )}
-
-        <div className="action-bar-left" style={{ marginTop: '10px' }}>
-          <input
-            type="text"
-            placeholder="手動輸入分店名稱（例如：台北漢來店）"
-            value={manualBranchName}
-            onChange={(e) => setManualBranchName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                void handleAddManualBranchClick();
-              }
-            }}
-            style={{
-              height: '34px',
-              padding: '0 10px',
-              border: '1px solid var(--border)',
-              borderRadius: '8px',
-              fontSize: '13px',
-              minWidth: '240px',
-            }}
-          />
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={!manualBranchName.trim()}
-            onClick={() => void handleAddManualBranchClick()}
-          >
-            手動新增分店
-          </button>
-        </div>
+        {saveStatus && <div className="status-line">{saveStatus}</div>}
       </div>
 
       {/* 日曆區 */}

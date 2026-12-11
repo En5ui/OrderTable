@@ -66,8 +66,10 @@ function showDesktopNotification(event: SlotNotificationEvent): void {
   if (!Notification.isSupported()) return;
   const first = event.slots[0];
   const title = `🎉 ${event.tracker.name} 有空位！`;
+  const slotPrefix =
+    first.branch_name && first.branch_name !== event.tracker.name ? `${first.branch_name} ` : '';
   const bodyParts = [
-    `${first.branch_name} ${first.date} ${first.slot_time}（共 ${event.slots.length} 個時段）`,
+    `${slotPrefix}${first.date} ${first.slot_time}（共 ${event.slots.length} 個時段）`,
   ];
   if (event.assistResult?.message) {
     bodyParts.push(event.assistResult.message);
@@ -87,14 +89,10 @@ function showDesktopNotification(event: SlotNotificationEvent): void {
 
 function showManualReminderNotification(tracker: Tracker): void {
   if (!Notification.isSupported()) return;
-  const branches = tracker.branches
-    .filter((b) => b.is_selected)
-    .map((b) => b.branch_name)
-    .join('、');
   const dates = tracker.dates.map((d) => d.date).slice(0, 3).join('、');
   const n = new Notification({
     title: `⏰ ${tracker.name} 訂位檢查提醒`,
-    body: `點擊此通知，立即用一般 Chrome 開啟訂位頁！\n分店：${branches || '全部'}｜日期：${dates || '未指定'}`,
+    body: `點擊此通知，立即用一般 Chrome 開啟分店訂位頁！\n日期：${dates || '未指定'}`,
   });
   n.on('click', () => {
     void shell.openExternal(tracker.booking_url);
